@@ -1,0 +1,21 @@
+name: CD Despliegue en Render
+
+on:
+  workflow_run:
+    workflows: ["CI Tests Automáticos"]
+    types:
+      - completed
+    branches: ["main"]
+
+jobs:
+  deploy:
+    name: Desplegar aplicación en Render
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+    steps:
+      - name: Disparar Deploy Hook en Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          curl -f -X POST "$RENDER_DEPLOY_HOOK"

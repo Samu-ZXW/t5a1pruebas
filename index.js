@@ -14,9 +14,12 @@ const { verificarToken, requerirRol } = require('./middlewares/auth')
 
 const app = express()
 
-// 1. Habilita CORS para aceptar tráfico SOLO desde localhost
+// Necesario en Render para que express-rate-limit lea correctamente las cabeceras del proxy
+app.set('trust proxy', 1)
+
+// 1. Habilita CORS para aceptar tráfico desde localhost y el dominio desplegado en Render
 app.use(cors({
-    origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+    origin: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 }))
 
@@ -42,21 +45,38 @@ app.use(xss())
 
 app.use(express.static('public'))
 
-const puerto = 3000
+const puerto = process.env.PORT || 3000
 
-// Conexión a SQLite: usa memoria en pruebas (CI) y archivo local en ejecución normal
-const dbRuta = process.env.NODE_ENV === 'test' ? ':memory:' : '../persistencia/clinica.db'
+// Conexión a SQLite: usa memoria en pruebas (CI) y archivo local en producción/Render
+const dbRuta = process.env.NODE_ENV === 'test' ? ':memory:' : './clinica.db'
 
 const db = new sqlite3.Database(dbRuta, function (err) {
     if (err) {
         return console.error("Error al conectar a la base de datos:", err.message)
     }
-    if (process.env.NODE_ENV === 'test') {
-        db.serialize(() => {
-            db.run(`CREATE TABLE IF NOT EXISTS usuarios (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, username TEXT UNIQUE, password_hash TEXT, rol TEXT)`)
-            db.run(`CREATE TABLE IF NOT EXISTS citas (id INTEGER PRIMARY KEY AUTOINCREMENT, nss TEXT, curp TEXT, nombre_paciente TEXT, telefono TEXT, sintomas TEXT, medico_id INTEGER, fecha_hora TEXT, estado TEXT)`)
-        })
-    } else {
+    db.serialize(() => {
+        db.run(`CREATE TABLE IF NOT EXISTS usuarios (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, username TEXT UNIQUE, password_hash TEXT, rol TEXT)`)
+        db.run(`CREATE TABLE IF NOT EXISTS citas (id INTEGER PRIMARY KEY AUTOINCREMENT, nss TEXT, curp TEXT, nombre_paciente TEXT, telefono TEXT, sintomas TEXT, medico_id INTEGER, fecha_hora TEXT, estado TEXT)`)
+
+        // Crea usuarios iniciales si la base de datos en Render está vacía
+        if (process.env.NODE_ENV !== 'test') {
+            db.get(`SELECT COUNT(*) AS total FROM usuarios`, [], function (err, row) {
+                if (!err && row && row.total === 0) {
+                    bcrypt.hash('admin123', 10, function (err, adminHash) {
+                        if (!err) {
+                            db.run(`INSERT INTO usuarios (nombre, username, password_hash, rol) VALUES (?, ?, ?, ?)`, ['Administrador Principal', 'admin', adminHash, 'ADMIN'])
+                        }
+                    })
+                    bcrypt.hash('medico123', 10, function (err, medicoHash) {
+                        if (!err) {
+                            db.run(`INSERT INTO usuarios (nombre, username, password_hash, rol) VALUES (?, ?, ?, ?)`, ['Dr. Gregory House', 'medico1', medicoHash, 'MEDICO'])
+                        }
+                    })
+                }
+            })
+        }
+    })
+    if (process.env.NODE_ENV !== 'test') {
         console.log("Conectado a la base de datos SQLite.")
     }
 })
