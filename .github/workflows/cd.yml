@@ -1,20 +1,32 @@
 name: CD Despliegue en Render
 
 on:
-  workflow_run:
-    workflows: ["CI Tests Automáticos"]
-    types:
-      - completed
+  push:
     branches: ["main"]
+  workflow_dispatch:
 
 jobs:
   deploy:
-    name: Desplegar aplicación en Render
+    name: Probar y desplegar en Render
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
 
     steps:
-      - name: Disparar Deploy Hook en Render
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Usar Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas unitarias
+        run: npm test
+
+      - name: Disparar despliegue en Render
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
