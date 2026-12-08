@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clínica Sanitas - Portal de Citas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], },
+                    colors: { medical: { 50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc', 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 800: '#075985', 900: '#0c4a6e', } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; }
+        .view-section { display: none; } .view-section.active { display: block; }
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 16px; border-radius: 8px; background: white; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; align-items: center; border-left: 4px solid #0284c7; }
+        .toast.success { border-left-color: #10b981; } .toast.error { border-left-color: #ef4444; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <nav class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16">
+            <div class="flex items-center cursor-pointer" onclick="navigateTo('portal-paciente')">
+                <i class="fa-solid fa-hospital text-medical-600 text-2xl mr-3"></i>
+                <span class="font-bold text-xl text-slate-800 tracking-tight">Clínica <span class="text-medical-600">Sanitas</span></span>
+            </div>
+            <div class="flex items-center">
+                <button onclick="navigateTo('portal-login')" class="text-sm font-medium text-slate-600 hover:text-medical-600 transition-colors flex items-center gap-2 px-3 py-2 rounded-md hover:bg-slate-50">
+                    <i class="fa-solid fa-user-doctor"></i> Acceso Personal
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+
+        <!-- PORTAL DEL PACIENTE -->
+        <section id="portal-paciente" class="view-section active w-full max-w-2xl">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-slate-900 mb-2">Solicite su Cita Médica</h1>
+                <p class="text-slate-500">Complete el formulario a continuación para programar su consulta.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden p-8">
+                <form id="form-cita" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Nombre Completo</label>
+                            <input type="text" id="nombre" required minlength="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20" placeholder="Ej. Juan Pérez García">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">NSS (11 dígitos)</label>
+                            <input type="text" id="nss" required pattern="[0-9]{11}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20" placeholder="11 dígitos">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">CURP (18 caracteres)</label>
+                            <input type="text" id="curp" required pattern="[A-Z0-9]{18}" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20" placeholder="18 caracteres">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Teléfono (10 dígitos)</label>
+                            <input type="tel" id="telefono" required pattern="[0-9]{10}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20" placeholder="Ej. 5512345678">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Médico de Preferencia</label>
+                            <select id="id_medico" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20">
+                                <option value="">Cargando médicos...</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Síntomas</label>
+                            <textarea id="sintomas" rows="3" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20 resize-none" placeholder="Describa brevemente..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-submit-cita" class="w-full bg-medical-600 px-4 py-3 text-sm font-semibold text-white rounded-lg shadow-sm hover:bg-medical-700 transition-all">Agendar Cita</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- PORTAL DE LOGIN -->
+        <section id="portal-login" class="view-section w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-medical-100 mb-4"><i class="fa-solid fa-user-lock text-2xl text-medical-600"></i></div>
+                <h1 class="text-3xl font-bold text-slate-900 mb-2">Acceso Restringido</h1>
+            </div>
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden p-8">
+                <form id="form-login" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre de Usuario</label>
+                        <input type="text" id="usuario" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+                        <input type="password" id="password" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-medical-500 focus:outline-none focus:ring-2 focus:ring-medical-500/20">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-800 px-4 py-3 text-sm font-semibold text-white rounded-lg shadow-sm hover:bg-slate-900 transition-all">Iniciar Sesión</button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="toast-container"></div>
+
+    <script>
+        // FUNCIÓN PARA FILTRAR EN EL FRONT
+        const sanitizar = (texto) => texto.replace(/[<>]/g, '').trim();
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<div class="flex items-center gap-3"><p class="text-sm font-medium">${message}</p></div>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        function navigateTo(sectionId) {
+            document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await fetch('/api/medicos');
+                const medicos = await response.json();
+                const select = document.getElementById('id_medico');
+                select.innerHTML = '<option value="">Seleccione al médico...</option>';
+                medicos.forEach(m => {
+                    select.innerHTML += `<option value="${m.id}">${m.nombre}</option>`;
+                });
+            } catch (error) {
+                document.getElementById('id_medico').innerHTML = '<option value="">Error al cargar médicos</option>';
+            }
+        });
+
+        document.getElementById('form-cita').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-cita'); btn.disabled = true;
+            
+            // APLICACIÓN DEL FILTRO DE ENTRADA
+            const formData = {
+                nss: document.getElementById('nss').value, 
+                curp: document.getElementById('curp').value,
+                nombre_paciente: sanitizar(document.getElementById('nombre').value), 
+                telefono: document.getElementById('telefono').value,
+                sintomas: sanitizar(document.getElementById('sintomas').value), 
+                medico_id: parseInt(document.getElementById('id_medico').value)
+            };
+            
+            try {
+                const res = await fetch('/api/citas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData) });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+                showToast(`Cita confirmada: ${new Date(data.fechaHora).toLocaleString('es-MX')}`, 'success');
+                this.reset();
+            } catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
+        });
+
+        document.getElementById('form-login').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // APLICACIÓN DEL FILTRO EN EL LOGIN
+            const loginData = { 
+                username: sanitizar(document.getElementById('usuario').value), 
+                password: document.getElementById('password').value 
+            };
+            
+            try {
+                const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(loginData) });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+                localStorage.setItem('token', data.token);
+                showToast(`Bienvenido. Redirigiendo...`, 'success');
+                setTimeout(() => { window.location.href = '/dashboard.html'; }, 800);
+            } catch (err) { showToast(err.message, 'error'); }
+        });
+    </script>
+</body>
+</html>

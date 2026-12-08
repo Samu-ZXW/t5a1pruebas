@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clínica Sanitas - Panel de Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #f8fafc; font-family: 'Inter', sans-serif; }
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 16px; border-radius: 8px; background: white; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; border-left: 4px solid #0284c7; }
+        .toast.success { border-left-color: #10b981; } .toast.error { border-left-color: #ef4444; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <nav class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16">
+            <div class="flex items-center">
+                <i class="fa-solid fa-hospital text-blue-600 text-2xl mr-3"></i>
+                <span class="font-bold text-xl">Clínica <span class="text-blue-600">Sanitas</span></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-slate-500">Conectado como: <strong id="user-role-label" class="text-slate-800">...</strong></span>
+                <button onclick="cerrarSesion()" class="text-sm font-medium text-red-600 hover:bg-red-50 px-3 py-2 rounded-md"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow">
+        
+        <!-- PANEL DEL MÉDICO -->
+        <section id="panel-medico" class="hidden space-y-6">
+            <h1 class="text-2xl font-bold text-slate-900">Mis Citas del Día</h1>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Hora</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Paciente</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Síntomas</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-citas-medico" class="bg-white divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PANEL DEL ADMINISTRADOR -->
+        <section id="panel-admin" class="hidden space-y-8">
+            <h1 class="text-2xl font-bold text-slate-900">Panel de Administración</h1>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Columna Izquierda: Personal -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h2 class="text-lg font-semibold border-b pb-2 mb-4">Registrar Personal</h2>
+                        <form id="form-nuevo-usuario" class="space-y-4">
+                            <div><label class="block text-sm">Nombre</label><input type="text" id="reg-nombre" required class="w-full border rounded px-3 py-2"></div>
+                            <div><label class="block text-sm">Username</label><input type="text" id="reg-username" required class="w-full border rounded px-3 py-2"></div>
+                            <div><label class="block text-sm">Contraseña</label><input type="password" id="reg-password" required class="w-full border rounded px-3 py-2"></div>
+                            <div><label class="block text-sm">Rol</label>
+                                <select id="reg-rol" class="w-full border rounded px-3 py-2"><option value="MEDICO">MÉDICO</option><option value="ADMIN">ADMINISTRADOR</option></select>
+                            </div>
+                            <button type="submit" class="w-full bg-slate-800 text-white rounded py-2">Crear Usuario</button>
+                        </form>
+                    </div>
+
+                    <!-- Tabla de personal registrado -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h2 class="text-lg font-semibold border-b pb-2 mb-4">Personal Registrado</h2>
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <tbody id="tabla-usuarios-admin" class="bg-white divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Citas -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-6 border-b flex justify-between items-center">
+                            <h2 class="text-lg font-semibold">Todas las Citas (CRUD)</h2>
+                            <button onclick="cargarCitasAdmin()" class="text-sm text-blue-600 hover:underline">Refrescar</button>
+                        </div>
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">ID</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Paciente</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Estado</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-citas-admin" class="bg-white divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast-container"></div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = '/';
+
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const ROL = payload.rol;
+        document.getElementById('user-role-label').textContent = ROL;
+
+        if (ROL === 'MEDICO') {
+            document.getElementById('panel-medico').classList.remove('hidden');
+            cargarCitasMedico();
+        } else if (ROL === 'ADMIN') {
+            document.getElementById('panel-admin').classList.remove('hidden');
+            cargarCitasAdmin();
+            cargarUsuariosAdmin(); 
+        }
+
+        function cerrarSesion() { localStorage.removeItem('token'); window.location.href = '/'; }
+        
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`; toast.innerHTML = `<p class="text-sm font-medium">${msg}</p>`;
+            container.appendChild(toast); setTimeout(() => toast.remove(), 3000);
+        }
+
+        // LÓGICA MÉDICO
+        async function cargarCitasMedico() {
+            try {
+                const res = await fetch('/api/medicos/citas', { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const tbody = document.getElementById('tabla-citas-medico'); tbody.innerHTML = '';
+                if (data.citasPendientes.length === 0) return tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-sm text-slate-500">Sin citas</td></tr>`;
+                data.citasPendientes.forEach(cita => {
+                    const hora = new Date(cita.fecha_hora).toLocaleTimeString('es-MX', {hour: '2-digit', minute:'2-digit'});
+                    tbody.innerHTML += `<tr><td class="px-6 py-4 text-sm">${hora}</td><td class="px-6 py-4 text-sm">${cita.nombre_paciente}</td><td class="px-6 py-4 text-sm">${cita.sintomas}</td><td class="px-6 py-4 text-right"><button onclick="completarCita(${cita.id})" class="text-white bg-blue-500 px-3 py-1 rounded text-xs">Completar</button></td></tr>`;
+                });
+            } catch(e){}
+        }
+
+        async function completarCita(id) {
+            await fetch(`/api/medicos/citas/${id}`, { method: 'PATCH', headers: { 'Authorization': `Bearer ${token}` } });
+            cargarCitasMedico();
+        }
+
+        // LÓGICA ADMIN
+        async function cargarCitasAdmin() {
+            try {
+                const res = await fetch('/api/admin/citas', { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const tbody = document.getElementById('tabla-citas-admin'); tbody.innerHTML = '';
+                data.citasTotales.forEach(cita => {
+                    tbody.innerHTML += `<tr><td class="px-6 py-4 text-sm">#${cita.id}</td><td class="px-6 py-4 text-sm">${cita.nombre_paciente}</td><td class="px-6 py-4 text-sm">${cita.estado}</td><td class="px-6 py-4 text-right"><button onclick="eliminarCita(${cita.id})" class="text-red-500"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                });
+            } catch(e){}
+        }
+
+        async function eliminarCita(id) {
+            if(confirm('¿Eliminar cita?')) {
+                await fetch(`/api/admin/citas/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                cargarCitasAdmin();
+            }
+        }
+
+        async function cargarUsuariosAdmin() {
+            try {
+                const res = await fetch('/api/admin/usuarios', { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const tbody = document.getElementById('tabla-usuarios-admin'); tbody.innerHTML = '';
+                data.usuarios.forEach(u => {
+                    tbody.innerHTML += `<tr><td class="px-2 py-2 text-sm text-slate-500">#${u.id}</td><td class="px-2 py-2 text-sm font-medium">${u.nombre}</td><td class="px-2 py-2 text-xs text-slate-400">${u.rol}</td></tr>`;
+                });
+            } catch(e){}
+        }
+
+        // FUNCIÓN PARA FILTRAR EN EL FRONT (Admin)
+        const sanitizarFront = (texto) => texto.replace(/[<>]/g, '').trim();
+
+        document.getElementById('form-nuevo-usuario').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // APLICACIÓN DEL FILTRO AL CREAR PERSONAL
+            const payload = { 
+                nombre: sanitizarFront(document.getElementById('reg-nombre').value), 
+                username: sanitizarFront(document.getElementById('reg-username').value), 
+                password: document.getElementById('reg-password').value, 
+                rol: document.getElementById('reg-rol').value 
+            };
+            
+            const res = await fetch('/api/admin/usuarios', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify(payload) });
+            if (res.ok) { showToast('Usuario registrado'); this.reset(); cargarUsuariosAdmin(); }
+        });
+    </script>
+</body>
+</html>
